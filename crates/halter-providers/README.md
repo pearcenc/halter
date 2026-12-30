@@ -49,6 +49,7 @@ Core exports include:
 - `ApiKind`
 - provider implementations:
   - `OpenAiProvider`
+  - `ChatProvider` for OpenAI-compatible Chat Completions
   - `OpenAiOAuthCredentials`
   - `AnthropicProvider`
   - `OpenRouterProvider`
@@ -84,6 +85,30 @@ and OpenAI rate-limit admission runs before the setup timer starts.
 `Provider::resilience_policy` exposes a provider's policy, and
 `ResiliencePolicy::recovery_window` gives the shortest outer deadline that
 still lets the provider detect a stall and retry once.
+
+---
+
+## Chat Completions
+
+Register `ChatProvider::new(base, key, extra)` in a `ModelRegistry` and set
+the model's `api_kind` to `ApiKind::OpenAiChat`. Configured OpenAI models
+continue to use Responses. For custom retry and timeout settings use
+`ChatProvider::new_with_resilience`.
+
+The base URL includes the API version, for example `http://127.0.0.1:8000/v1`.
+The transport appends `/chat/completions`, requires HTTPS outside loopback,
+and declines redirects. The optional key is sent as a bearer token.
+The extension map accepts provider-specific JSON such as
+`{"chat_template_kwargs":{"reasoning_effort":"high"}}`. The provider owns
+`model`, `messages`, `stream`, `n`, `tools`, `tool_choice`, `max_tokens` and
+`max_completion_tokens`. Usage is requested by default. Supplying
+`{"stream_options":{}}` omits the request for usage.
+
+Text streams immediately. Function calls are assembled by index and
+released only on a complete, unrefused response. A missing finish reason
+fails the stream. A length limit drops pending calls. The adapter reads
+usage from the final chunk, including a chunk with an empty `choices` array.
+Use model-summary compaction and text-only inputs with this adapter.
 
 ---
 

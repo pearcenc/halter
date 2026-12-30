@@ -12,12 +12,13 @@ use futures::stream::{BoxStream, StreamExt};
 use halter_hooks::{Hooks, RegisteredHooks};
 use halter_protocol::{
     AgentId, AssembledPrompt, AssistantMessage, AssistantPart, BlockId, ContextPlan, Delivery,
-    HookSessionStartSource, HookWarning, Message, MessageId, ModelId, ObservedState, PendingEvent,
-    PendingToolCall, PromptSegment, ProviderCompactionRejected, ProviderError, ProviderRequest,
-    Refusal, ReplayMeta, ResolvedModel, ResourceSnapshot, SessionBlueprint, SessionEvent,
-    SessionEventPayload, SessionId, SessionState, StopReason, StreamEvent, SubagentEventForwarding,
-    SubagentRecord, SubagentState, SubagentStatus, SystemMessage, ToolCall, ToolError,
-    ToolExecutionOutcome, ToolResult, ToolResultMessage, Turn, TurnId, Usage,
+    HookSessionStartSource, HookWarning, Message, MessageId, ModelId, ObservedState,
+    PROVIDER_STREAM_OUTPUT_CAP_BYTES, PendingEvent, PendingToolCall, PromptSegment,
+    ProviderCompactionRejected, ProviderError, ProviderRequest, Refusal, ReplayMeta, ResolvedModel,
+    ResourceSnapshot, SessionBlueprint, SessionEvent, SessionEventPayload, SessionId, SessionState,
+    StopReason, StreamEvent, SubagentEventForwarding, SubagentRecord, SubagentState,
+    SubagentStatus, SystemMessage, ToolCall, ToolError, ToolExecutionOutcome, ToolResult,
+    ToolResultMessage, Turn, TurnId, Usage,
 };
 use halter_providers::{ModelRegistry, Provider};
 
@@ -48,7 +49,6 @@ use crate::{DefaultContextManager, ModelSummary, run_notification};
 /// Stream of session events emitted by the runtime.
 pub type SessionEventStream = BoxStream<'static, anyhow::Result<SessionEvent>>;
 
-const PROVIDER_STREAM_OUTPUT_CAP_BYTES: usize = 4 * 1024 * 1024;
 const PROVIDER_STREAM_EVENT_CAP: usize = 8_192;
 const PROVIDER_STREAM_METADATA_EVENT_CAP: usize = 1_024;
 const TOOL_RUNTIME_EVENT_CAP: usize = 4_096;

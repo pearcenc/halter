@@ -24,11 +24,15 @@ use crate::resilience::ProviderTimeouts;
 /// `read_timeout` here would start at `send()`, so it could only tie with or
 /// pre-empt those timers with a less specific error.
 pub(crate) fn provider_http_client(timeouts: ProviderTimeouts) -> anyhow::Result<Client> {
+    provider_http_builder(timeouts)
+        .build()
+        .context("failed to build provider http client")
+}
+
+fn provider_http_builder(timeouts: ProviderTimeouts) -> reqwest::ClientBuilder {
     Client::builder()
         .user_agent(concat!("halter/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(timeouts.connect)
-        .build()
-        .context("failed to build provider http client")
 }
 
 /// Join a provider base URL and request path, trimming a duplicate slash.
@@ -72,16 +76,22 @@ impl JsonHttpClient {
 }
 
 impl JsonHttpClient {
-    /// Errors from every failure path carry a typed [`ProviderError`]
-    /// (recoverable via [`provider_error_from_anyhow`]): encode and header
-    /// failures are `Fatal`, cancellation is `Cancelled`, network faults and
-    /// timeouts are `Transient`, and non-success statuses are classified by
-    /// status and payload tags with any `Retry-After` header as backoff hint.
-    pub(crate) async fn post_json_event_stream(
+    /// Keep a validated endpoint fixed even when the server redirects.
+    pub(crate) fn without_redirects(timeouts: ProviderTimeouts) -> anyhow::Result<Self> {
+        let client = provider_http_builder(timeouts)
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .context("failed to build provider http client")?;
+        Ok(Self { client })
+    }
+
+    /// Send a streaming request. The caller interprets provider-specific
+    /// HTTP errors (including refusals) before reading the event stream.
+    pub(crate) async fn send_stream_request(
         &self,
         request: JsonRequest,
-        cancel: CancellationToken,
-    ) -> anyhow::Result<BoxStream<'static, anyhow::Result<Value>>> {
+        cancel: &CancellationToken,
+    ) -> anyhow::Result<reqwest::Response> {
         let JsonRequest {
             provider_label,
             url,
@@ -110,6 +120,22 @@ impl JsonHttpClient {
                 "failed to execute {provider_label} request: {error}"
             )))?,
         };
+        Ok(response)
+    }
+
+    /// Errors from every failure path carry a typed [`ProviderError`]
+    /// (recoverable via [`provider_error_from_anyhow`]): encode and header
+    /// failures are `Fatal`, cancellation is `Cancelled`, network faults and
+    /// timeouts are `Transient`, and non-success statuses are classified by
+    /// status and payload tags with any `Retry-After` header as backoff hint.
+    pub(crate) async fn post_json_event_stream(
+        &self,
+        request: JsonRequest,
+        cancel: CancellationToken,
+    ) -> anyhow::Result<BoxStream<'static, anyhow::Result<Value>>> {
+        let provider_label = request.provider_label;
+        let url = request.url.clone();
+        let response = self.send_stream_request(request, &cancel).await?;
         let status = response.status();
         if !status.is_success() {
             let retry_after = retry_after_header(response.headers());
@@ -270,7 +296,7 @@ fn is_sensitive_header(name: &HeaderName) -> bool {
         || name.as_str() == "x-goog-api-key"
 }
 
-fn http_status_error(
+pub(crate) fn http_status_error(
     provider_label: &'static str,
     url: &str,
     status: reqwest::StatusCode,
@@ -315,7 +341,7 @@ fn fatal_error(message: String) -> anyhow::Error {
 
 /// Parse a `Retry-After` header expressed in whole seconds. HTTP-date values
 /// are ignored — providers in this crate only emit the seconds form.
-fn retry_after_header(headers: &HeaderMap) -> Option<Duration> {
+pub(crate) fn retry_after_header(headers: &HeaderMap) -> Option<Duration> {
     headers
         .get(RETRY_AFTER)?
         .to_str()

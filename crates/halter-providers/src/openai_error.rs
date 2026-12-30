@@ -277,7 +277,7 @@ pub(crate) fn parse_openai_retry_after_message(message: &str) -> Option<Duration
     parse_duration_token(token)
 }
 
-fn parse_openai_error_value(value: &Value) -> Option<ApiError> {
+pub(crate) fn parse_openai_error_value(value: &Value) -> Option<ApiError> {
     value
         .get("error")
         .and_then(parse_api_error_object)

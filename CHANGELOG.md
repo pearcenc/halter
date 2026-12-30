@@ -21,6 +21,8 @@ the pre-1.0 line: `0.12.0` when cut.
   `{"refusal":{"category":..,"explanation":..}}`; the unit variants keep
   their bare-string form. `Refusal` implements `Display` and
   `std::error::Error`.
+- `ChatProvider` streams OpenAI-compatible Chat Completions with JSON
+  extensions, tool calls, refusal handling, usage and bounded retries.
 - `TurnFailed { refusal: Option<Refusal> }`, omitted from JSON when absent,
   so older logs decode unchanged.
 - `FakeProvider::refusing(refusal)` ends every reply as that refusal.

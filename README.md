@@ -999,6 +999,7 @@ Built-in providers include:
 Important operational differences:
 
 - OpenAI supports streaming, prompt caching, and dedicated Responses compaction
+- SDK embedders can register `ChatProvider` with `ApiKind::OpenAiChat` for streaming text and tools on [Chat Completions endpoints](crates/halter-providers/README.md#chat-completions)
 - OpenRouter supports streaming, prompt caching, and inline Responses compaction
 - Anthropic supports streaming, prompt caching, interleaved thinking, and inline Messages compaction
 - capability differences are explicit and should be handled intentionally
