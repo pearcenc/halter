@@ -1025,7 +1025,6 @@ impl ResponsesStreamDecoder {
     }
 }
 
-#[cfg(test)]
 pub(crate) fn encode_chat_request(
     request: &ProviderRequest,
     include_reasoning: bool,
@@ -1469,7 +1468,6 @@ fn encode_responses_tools(request: &ProviderRequest, strict: bool) -> Vec<Value>
         .collect()
 }
 
-#[cfg(test)]
 fn encode_chat_messages(request: &ProviderRequest) -> anyhow::Result<Vec<Value>> {
     let mut messages = Vec::new();
     if let Some(system) = collect_system_text(request) {
@@ -1530,7 +1528,6 @@ fn encode_chat_messages(request: &ProviderRequest) -> anyhow::Result<Vec<Value>>
     Ok(messages)
 }
 
-#[cfg(test)]
 fn encode_chat_user_message(message: &halter_protocol::UserMessage) -> anyhow::Result<Value> {
     if !has_user_media(message) {
         return Ok(json!({
@@ -1566,7 +1563,6 @@ fn encode_chat_user_message(message: &halter_protocol::UserMessage) -> anyhow::R
     }))
 }
 
-#[cfg(test)]
 fn encode_chat_tools(request: &ProviderRequest) -> Vec<Value> {
     request
         .tools
@@ -1642,8 +1638,7 @@ fn responses_stop_reason(
 /// OpenRouter reports the upstream reason in `native_finish_reason` (e.g.
 /// Gemini `SAFETY`), which is the more specific category; `message.refusal`
 /// carries OpenAI's refusal text.
-#[cfg(test)]
-fn decode_chat_stop_reason(choice: &Value) -> StopReason {
+pub(crate) fn decode_chat_stop_reason(choice: &Value) -> StopReason {
     let finish_reason = choice
         .get("finish_reason")
         .and_then(Value::as_str)
@@ -1651,6 +1646,7 @@ fn decode_chat_stop_reason(choice: &Value) -> StopReason {
     let native = choice.get("native_finish_reason").and_then(Value::as_str);
     let refusal_text = choice
         .pointer("/message/refusal")
+        .or_else(|| choice.pointer("/delta/refusal"))
         .and_then(Value::as_str)
         .filter(|text| !text.is_empty());
     if is_refusal_reason(finish_reason)
@@ -1702,8 +1698,7 @@ fn decode_responses_usage(usage: &async_openai::types::responses::ResponseUsage)
     }
 }
 
-#[cfg(test)]
-fn decode_chat_usage(response: &Value) -> Usage {
+pub(crate) fn decode_chat_usage(response: &Value) -> Usage {
     Usage {
         input_tokens: response
             .pointer("/usage/prompt_tokens")
@@ -1873,7 +1868,7 @@ fn chat_content_text(content: Option<&Value>) -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use chrono::Utc;
     use halter_protocol::{
         ApiKind, AssembledPrompt, AssistantMessage, AssistantPart, CacheBreakpoints, CacheScope,
@@ -3773,7 +3768,10 @@ mod tests {
         }
     }
 
-    fn sample_request(api_kind: ApiKind, provider_kind: ProviderKind) -> ProviderRequest {
+    pub(crate) fn sample_request(
+        api_kind: ApiKind,
+        provider_kind: ProviderKind,
+    ) -> ProviderRequest {
         let mut provider_aliases = IndexMap::new();
         provider_aliases.insert(provider_kind, ToolAlias::from("fs_read"));
         ProviderRequest {

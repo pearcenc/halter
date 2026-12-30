@@ -15,6 +15,8 @@
 
 mod anthropic;
 mod anthropic_codec;
+mod chat_completions;
+mod chat_completions_codec;
 mod codec_common;
 mod fake;
 mod google;
@@ -51,6 +53,7 @@ use halter_protocol::{
 use tokio_util::sync::CancellationToken;
 
 pub use anthropic::AnthropicProvider;
+pub use chat_completions::ChatProvider;
 pub use fake::FakeProvider;
 pub use google::{GoogleAuthMode, GoogleOptions, GoogleProvider};
 pub use halter_protocol::ProviderErrorKind;

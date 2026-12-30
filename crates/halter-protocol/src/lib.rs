@@ -706,6 +706,10 @@ impl Message {
     }
 }
 
+/// Maximum cumulative generated content per provider message, in bytes.
+/// Providers buffering output before emitting events must enforce this too.
+pub const PROVIDER_STREAM_OUTPUT_CAP_BYTES: usize = 4 * 1024 * 1024;
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 /// Incremental provider output event.

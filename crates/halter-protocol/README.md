@@ -131,6 +131,10 @@ The exact event variants are defined in this crate and re-exported elsewhere.
 
 ## Pattern: provider adapters emit canonical assistant items
 
+Adapters buffering tool calls should enforce `PROVIDER_STREAM_OUTPUT_CAP_BYTES`
+across the whole message before releasing those calls. Emit any final
+`UsageUpdate` before `MessageEnd`, which closes the runtime's reader.
+
 A provider implementation may receive provider-native streaming chunks from OpenAI, Anthropic, or OpenRouter, but it should normalize them into halter protocol items/events.
 
 That lets downstream consumers stay provider-agnostic.
