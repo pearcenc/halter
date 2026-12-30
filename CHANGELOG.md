@@ -27,6 +27,8 @@ the pre-1.0 line: `0.12.0` when cut.
   extensions, tool calls, refusal handling, usage and bounded retries.
 - `TurnFailed { refusal: Option<Refusal> }`, omitted from JSON when absent,
   so older logs decode unchanged.
+- `OpenAiProvider::with_extra_body` accepts provider-specific JSON fields
+  on streamed Responses requests and rejects overrides of Halter-owned fields.
 - `FakeProvider::refusing(refusal)` ends every reply as that refusal.
 - SDK `PreToolUse` checks can opt into `Hook::with_block_on_failure(true)`.
   Incomplete checks deny the call and leave one-time checks armed. Code
